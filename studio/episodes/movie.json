@@ -1,0 +1,12 @@
+{
+  "title": "Where your $16 movie ticket goes",
+  "price": 16.08,
+  "emoji": "🎬",
+  "note": "Average split; studios take more in opening week (up to 70–80%).",
+  "slices": [
+    {"label": "Movie studio", "amount": 9.65, "color": "#E06C75"},
+    {"label": "The theater", "amount": 6.43, "color": "#61AFEF"}
+  ],
+  "punchline": "So theaters live off popcorn — 85%+ margins. 🍿",
+  "sources": ["CBS Minnesota: Where does box office money go", "Mel Magazine: why concessions cost so much"]
+}

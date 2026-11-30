@@ -1,16 +1,20 @@
 import React from 'react';
 import {Composition} from 'remotion';
-import {DollarShort, dollarSchema} from './DollarShort';
+import {DollarShort, durationFor, Props} from './DollarShort';
 import latte from '../episodes/latte.json';
+import iphone from '../episodes/iphone.json';
+import spotify from '../episodes/spotify.json';
+import movie from '../episodes/movie.json';
+
+const episodes: Record<string, Props> = {latte, iphone, spotify, movie} as any;
 
 export const Root: React.FC = () => (
-  <Composition
-    id="DollarShort"
-    component={DollarShort}
-    width={1080}
-    height={1920}
-    fps={30}
-    durationInFrames={90 + (latte.slices.length * 45 + 75) + 120}
-    defaultProps={latte as any}
-  />
+  <>
+    {Object.entries(episodes).map(([id, p]) => (
+      <React.Fragment key={id}>
+        <Composition id={`short-${id}`} component={DollarShort} width={1080} height={1920} fps={30} durationInFrames={durationFor(p)} defaultProps={p} />
+        <Composition id={`wide-${id}`} component={DollarShort} width={1920} height={1080} fps={30} durationInFrames={durationFor(p)} defaultProps={p} />
+      </React.Fragment>
+    ))}
+  </>
 );

@@ -1,0 +1,15 @@
+{
+  "title": "Where $1 of Spotify royalty money goes",
+  "price": 1.00,
+  "emoji": "🎧",
+  "note": "Split of the royalty pool per Spotify Loud & Clear data (approx.). Artist's cut depends on their label deal.",
+  "slices": [
+    {"label": "Label + artist (recording)", "amount": 0.56, "color": "#98C379"},
+    {"label": "Spotify", "amount": 0.30, "color": "#1DB954"},
+    {"label": "Songwriter", "amount": 0.095, "color": "#E5C07B"},
+    {"label": "Music publisher", "amount": 0.024, "color": "#C678DD"},
+    {"label": "Royalty collection org", "amount": 0.021, "color": "#61AFEF"}
+  ],
+  "punchline": "The songwriter? About 9½¢ on the dollar.",
+  "sources": ["artists.spotify.com/royalties-guide", "AOL / Loud & Clear report", "CBC: signed artists keep ~10–20%"]
+}

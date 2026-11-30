@@ -1,0 +1,19 @@
+{
+  "title": "Where your $1,199 iPhone 17 Pro Max money goes",
+  "price": 1199,
+  "emoji": "📱",
+  "note": "Parts: industry teardown estimates (~$408). Assembly est. $20–30. Before sales tax.",
+  "slices": [
+    {"label": "A19 Pro chip", "amount": 90.85, "color": "#61AFEF"},
+    {"label": "5G modem", "amount": 90.00, "color": "#56B6C2"},
+    {"label": "Cameras", "amount": 80.00, "color": "#C678DD"},
+    {"label": "Display", "amount": 80.00, "color": "#E5C07B"},
+    {"label": "Memory + storage", "amount": 42.39, "color": "#98C379"},
+    {"label": "Assembly", "amount": 25.00, "color": "#D19A66"},
+    {"label": "Case", "amount": 20.79, "color": "#ABB2BF"},
+    {"label": "Battery", "amount": 4.10, "color": "#E06C75"},
+    {"label": "Apple (R&D, ads, profit)", "amount": 765.87, "color": "#FFD166"}
+  ],
+  "punchline": "The battery? About $4.",
+  "sources": ["supercarblondie.com/iphone-17-pro-max-apple-iphone-cost", "telecomtalk.info iPhone 17 Pro Max build cost"]
+}
