@@ -1,0 +1,16 @@
+{
+  "title": "Where your $5.75 latte goes",
+  "price": 5.75,
+  "emoji": "☕",
+  "note": "Illustrative estimate for a typical US café",
+  "slices": [
+    {"label": "Staff wages", "amount": 1.65, "color": "#F2A65A"},
+    {"label": "Rent & overhead", "amount": 1.35, "color": "#E06C75"},
+    {"label": "Profit", "amount": 1.00, "color": "#98C379"},
+    {"label": "Taxes & admin", "amount": 0.75, "color": "#61AFEF"},
+    {"label": "Milk", "amount": 0.45, "color": "#E5E5E5"},
+    {"label": "Coffee beans", "amount": 0.30, "color": "#A47148"},
+    {"label": "Cup & lid", "amount": 0.25, "color": "#C678DD"}
+  ],
+  "punchline": "The coffee itself? Just 30¢."
+}
