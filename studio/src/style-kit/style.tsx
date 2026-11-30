@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Img, staticFile, useCurrentFrame} from 'remotion';
 import {loadFont as loadAnton} from '@remotion/google-fonts/Anton';
 import {loadFont as loadMono} from '@remotion/google-fonts/SpaceMono';
 
@@ -26,17 +26,12 @@ export const Riso: React.FC<{children: React.ReactNode; top?: string; under?: st
 );
 
 // Paper texture: animated grain (boils every 2 frames) plus a soft vignette.
+// Pre-made grain textures (public/texture/grain{0,1,2}.png) cycled every 2 frames — much cheaper than a live SVG noise filter.
 export const Paper: React.FC = () => {
-  const seed = Math.floor(useCurrentFrame() / 2) % 6;
+  const seed = Math.floor(useCurrentFrame() / 2) % 3;
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>
-      <svg width="100%" height="100%" style={{position: 'absolute', inset: 0, mixBlendMode: 'multiply', opacity: 0.22}}>
-        <filter id={`grain${seed}`}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={2} seed={seed} stitchTiles="stitch" />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter={`url(#grain${seed})`} />
-      </svg>
+      <Img src={staticFile(`texture/grain${seed}.png`)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', mixBlendMode: 'multiply', opacity: 0.28, imageRendering: 'pixelated'}} />
       <AbsoluteFill style={{background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(60,40,20,.18) 100%)'}} />
     </AbsoluteFill>
   );
