@@ -43,5 +43,311 @@
   "punchline": "The coffee itself? Just 30¢.",
   "sources": [
     "Illustrative estimate"
-  ]
+  ],
+  "audio": "audio/latte.mp3",
+  "words": [
+    {
+      "text": "You",
+      "start": 0,
+      "end": 0.133
+    },
+    {
+      "text": "pay",
+      "start": 0.16,
+      "end": 0.36
+    },
+    {
+      "text": "five",
+      "start": 0.4,
+      "end": 0.66
+    },
+    {
+      "text": "seventy-five",
+      "start": 0.72,
+      "end": 1.4
+    },
+    {
+      "text": "for",
+      "start": 1.44,
+      "end": 1.627
+    },
+    {
+      "text": "a",
+      "start": 1.68,
+      "end": 1.707
+    },
+    {
+      "text": "latte.",
+      "start": 1.733,
+      "end": 2.64
+    },
+    {
+      "text": "So",
+      "start": 2.76,
+      "end": 2.88
+    },
+    {
+      "text": "where",
+      "start": 3.2,
+      "end": 3.36
+    },
+    {
+      "text": "does",
+      "start": 3.44,
+      "end": 3.52
+    },
+    {
+      "text": "that",
+      "start": 3.6,
+      "end": 3.68
+    },
+    {
+      "text": "money",
+      "start": 3.76,
+      "end": 4
+    },
+    {
+      "text": "actually",
+      "start": 4.08,
+      "end": 4.48
+    },
+    {
+      "text": "go?",
+      "start": 4.64,
+      "end": 4.88
+    },
+    {
+      "text": "A",
+      "start": 5.28,
+      "end": 5.36
+    },
+    {
+      "text": "dollar",
+      "start": 5.44,
+      "end": 5.6
+    },
+    {
+      "text": "sixty-five",
+      "start": 5.76,
+      "end": 6.4
+    },
+    {
+      "text": "pays",
+      "start": 6.56,
+      "end": 6.8
+    },
+    {
+      "text": "the",
+      "start": 6.84,
+      "end": 6.88
+    },
+    {
+      "text": "barista.",
+      "start": 6.96,
+      "end": 7.76
+    },
+    {
+      "text": "A",
+      "start": 7.8,
+      "end": 7.84
+    },
+    {
+      "text": "dollar",
+      "start": 7.92,
+      "end": 8.08
+    },
+    {
+      "text": "thirty-five",
+      "start": 8.24,
+      "end": 8.88
+    },
+    {
+      "text": "covers",
+      "start": 9.04,
+      "end": 9.36
+    },
+    {
+      "text": "rent.",
+      "start": 9.44,
+      "end": 10.08
+    },
+    {
+      "text": "A",
+      "start": 10.12,
+      "end": 10.16
+    },
+    {
+      "text": "dollar",
+      "start": 10.32,
+      "end": 10.64
+    },
+    {
+      "text": "is",
+      "start": 10.8,
+      "end": 10.96
+    },
+    {
+      "text": "pure",
+      "start": 11.12,
+      "end": 11.44
+    },
+    {
+      "text": "profit.",
+      "start": 11.52,
+      "end": 12.4
+    },
+    {
+      "text": "Seventy-five",
+      "start": 12.44,
+      "end": 12.96
+    },
+    {
+      "text": "cents",
+      "start": 13.12,
+      "end": 13.36
+    },
+    {
+      "text": "goes",
+      "start": 13.44,
+      "end": 13.68
+    },
+    {
+      "text": "to",
+      "start": 13.76,
+      "end": 13.8
+    },
+    {
+      "text": "taxes.",
+      "start": 13.84,
+      "end": 14.72
+    },
+    {
+      "text": "Forty-five",
+      "start": 14.84,
+      "end": 15.2
+    },
+    {
+      "text": "cents",
+      "start": 15.36,
+      "end": 15.6
+    },
+    {
+      "text": "is",
+      "start": 15.68,
+      "end": 15.84
+    },
+    {
+      "text": "milk.",
+      "start": 15.92,
+      "end": 16.56
+    },
+    {
+      "text": "Thirty",
+      "start": 16.68,
+      "end": 16.8
+    },
+    {
+      "text": "cents,",
+      "start": 16.88,
+      "end": 17.44
+    },
+    {
+      "text": "the",
+      "start": 17.48,
+      "end": 17.52
+    },
+    {
+      "text": "coffee",
+      "start": 17.6,
+      "end": 17.84
+    },
+    {
+      "text": "beans.",
+      "start": 17.92,
+      "end": 18.48
+    },
+    {
+      "text": "And",
+      "start": 18.52,
+      "end": 18.56
+    },
+    {
+      "text": "a",
+      "start": 18.64,
+      "end": 18.72
+    },
+    {
+      "text": "quarter",
+      "start": 18.8,
+      "end": 19.12
+    },
+    {
+      "text": "for",
+      "start": 19.28,
+      "end": 19.36
+    },
+    {
+      "text": "the",
+      "start": 19.4,
+      "end": 19.44
+    },
+    {
+      "text": "cup",
+      "start": 19.6,
+      "end": 19.84
+    },
+    {
+      "text": "and",
+      "start": 19.92,
+      "end": 20
+    },
+    {
+      "text": "lid.",
+      "start": 20.08,
+      "end": 20.427
+    },
+    {
+      "text": "The",
+      "start": 21.84,
+      "end": 21.92
+    },
+    {
+      "text": "coffee",
+      "start": 22.08,
+      "end": 22.24
+    },
+    {
+      "text": "itself?",
+      "start": 22.36,
+      "end": 23.08
+    },
+    {
+      "text": "Just",
+      "start": 23.28,
+      "end": 23.44
+    },
+    {
+      "text": "thirty",
+      "start": 23.52,
+      "end": 23.68
+    },
+    {
+      "text": "cents.",
+      "start": 23.76,
+      "end": 24.48
+    }
+  ],
+  "cues": {
+    "slices": [
+      5.28,
+      7.8,
+      10.12,
+      12.44,
+      14.84,
+      16.68,
+      18.52
+    ],
+    "punch": 21.84,
+    "end": 24.48
+  }
 }

@@ -6,10 +6,23 @@ export type Slice = {label: string; amount: number; color: string};
 export type Props = {
   title: string; price: number; emoji: string; note: string; slices: Slice[]; punchline: string;
   sources?: string[]; audio?: string; words?: Word[];
+  // Optional voiceover cue points, in seconds: when each slice is spoken, when the punchline starts, when speech ends.
+  cues?: {slices: number[]; punch: number; end: number};
 };
 
-export const PER = 45, INTRO = 90, OUTRO = 120;
-export const durationFor = (p: Props) => INTRO + p.slices.length * PER + 75 + OUTRO;
+export const PER = 45, INTRO = 90, OUTRO = 120, FPS = 30;
+export const durationFor = (p: Props) =>
+  p.cues ? Math.round(p.cues.end * FPS) + 60 : INTRO + p.slices.length * PER + 75 + OUTRO;
+
+// Frame timeline: from voiceover cues when present, otherwise the fixed beat.
+const timeline = (p: Props) => {
+  if (!p.cues) {
+    const len = p.slices.length * PER + 75;
+    return {intro: INTRO, starts: p.slices.map((_, i) => i * PER), punch: INTRO + len};
+  }
+  const intro = Math.round(p.cues.slices[0] * FPS);
+  return {intro, starts: p.cues.slices.map((s) => Math.round(s * FPS) - intro), punch: Math.round(p.cues.punch * FPS)};
+};
 
 const money = (v: number, ref: number) => ref >= 100 ? `$${v.toLocaleString('en-US', {maximumFractionDigits: 0})}` : ref >= 2 ? `$${v.toFixed(2)}` : v < 1 ? `${(v * 100).toFixed(1).replace(/\.0$/, '')}¢` : `$${v.toFixed(2)}`;
 
@@ -30,12 +43,12 @@ const Intro: React.FC<{p: Props}> = ({p}) => {
   );
 };
 
-const Breakdown: React.FC<{p: Props}> = ({p}) => {
+const Breakdown: React.FC<{p: Props; starts: number[]}> = ({p, starts}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const wide = useWide();
   const max = Math.max(...p.slices.map((s) => s.amount));
-  const shown = p.slices.filter((_, i) => f >= i * PER);
+  const shown = p.slices.filter((_, i) => f >= starts[i]);
   const remaining = p.price - shown.reduce((a, s) => a + s.amount, 0);
   const n = p.slices.length;
   const fs = wide ? (n > 6 ? 34 : 44) : (n > 7 ? 44 : 52);
@@ -46,7 +59,7 @@ const Breakdown: React.FC<{p: Props}> = ({p}) => {
         {p.emoji} {money(Math.max(remaining, 0), p.price)} <span style={{color: '#777', fontSize: wide ? 36 : 44}}>left to explain</span>
       </div>
       {p.slices.map((s, i) => {
-        const local = f - i * PER;
+        const local = f - starts[i];
         if (local < 0) return null;
         const g = spring({frame: local, fps, config: {damping: 14}});
         const count = interpolate(local, [0, 25], [0, s.amount], {extrapolateRight: 'clamp'});
@@ -81,12 +94,12 @@ const Punch: React.FC<{p: Props}> = ({p}) => {
 
 export const DollarShort: React.FC<Props> = (p) => {
   const wide = useWide();
-  const len = p.slices.length * PER + 75;
+  const t = timeline(p);
   return (
     <AbsoluteFill style={{background: '#14161B', fontFamily: 'Inter, "Helvetica Neue", Arial, sans-serif'}}>
-      <Sequence durationInFrames={INTRO}><Intro p={p} /></Sequence>
-      <Sequence from={INTRO} durationInFrames={len}><Breakdown p={p} /></Sequence>
-      <Sequence from={INTRO + len}><Punch p={p} /></Sequence>
+      <Sequence durationInFrames={t.intro}><Intro p={p} /></Sequence>
+      <Sequence from={t.intro} durationInFrames={t.punch - t.intro}><Breakdown p={p} starts={t.starts} /></Sequence>
+      <Sequence from={t.punch}><Punch p={p} /></Sequence>
       {p.audio ? <Audio src={staticFile(p.audio)} /> : null}
       {p.words ? <Captions words={p.words} bottom={wide ? 60 : 380} size={wide ? 52 : 64} /> : null}
     </AbsoluteFill>
