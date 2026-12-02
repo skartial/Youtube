@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {HEAD, INK, INKS, MONO, PAPER, PINK, BLUE, Paper, Riso} from './style-kit/style';
 import {ReceiptCaptions} from './style-kit/ReceiptCaptions';
 import type {Word} from './Captions';
@@ -17,12 +17,20 @@ export type Scene =
   | {type: 'counter'; value: number; suffix?: string};
 export type Note = {at: number; text: string; slot?: 0 | 1 | 2};
 export type Stamp = {at: number; text: string; kind: 'ban' | 'record' | 'legend'};
-export type Beat = {at: number; scene: Scene; date?: string; headline: string; notes?: Note[]; stamp?: Stamp};
+// Camera shot on an image beat: focus point (x,y in frame px) and zoom, starting at `at` seconds.
+export type Shot = {at: number; x: number; y: number; z: number};
+export type Beat = {at: number; scene: Scene; date?: string; headline: string; notes?: Note[]; stamp?: Stamp; shots?: Shot[]};
+export type Sfx = {at: number; name: string; volume?: number};
 export type StoryProps = {
   series: string; number: number; title: string; audio?: string; words?: Word[];
   beats: Beat[]; end: number; next?: string; sources?: string[];
+  // Cold-open hook played before the story; all other times stay relative to the main narration.
+  hook?: {audio: string; text: string; dur: number};
+  music?: {src: string; volume?: number};
+  sfx?: Sfx[]; // episode-specific cues (main-narration seconds); files at public/sfx/<name>.mp3
+  punches?: number[]; // zoom punches on keywords (main-narration seconds)
 };
-export const storyDuration = (p: StoryProps, fps = 30) => Math.ceil((p.end + 3) * fps);
+export const storyDuration = (p: StoryProps, fps = 30) => Math.ceil(((p.hook?.dur ?? 0) + p.end + 3) * fps);
 
 // ---------- layout (vertical 1080x1920) ----------
 const FX = 60, FY = 230, FW = 960, FH = 760;
@@ -188,11 +196,24 @@ const Headline: React.FC<{text: string; local: number}> = ({text, local}) => {
   );
 };
 
+// ---------- camera for image beats ----------
+// Moves between shots with a quick spring (reads as a punchy camera move), plus a slow drift within each shot.
+const camera = (shots: Shot[], tm: number, fps: number) => {
+  let i = 0;
+  shots.forEach((s, k) => { if (tm >= s.at) i = k; });
+  const cur = shots[i], prev = shots[Math.max(0, i - 1)];
+  const k = i === 0 ? 1 : spring({frame: Math.round((tm - cur.at) * fps), fps, config: {damping: 18, mass: 0.6}});
+  const z = (prev.z + (cur.z - prev.z) * k) * (1 + (tm - cur.at) * 0.008);
+  const x = prev.x + (cur.x - prev.x) * k, y = prev.y + (cur.y - prev.y) * k;
+  const tx = Math.min(0, Math.max(FW - FW * z, FW / 2 - x * z));
+  const ty = Math.min(0, Math.max(FH - FH * z, FH / 2 - y * z));
+  return `translate(${tx}px, ${ty}px) scale(${z})`;
+};
+
 // ---------- frame content for one beat ----------
-const SceneView: React.FC<{scene: Scene; t: number; local: number}> = ({scene, t, local}) => {
+const SceneView: React.FC<{scene: Scene; t: number; local: number; cam?: string}> = ({scene, t, local, cam}) => {
   if (scene.type === 'image') {
-    const z = 1.04 + t * 0.012;
-    return <Img src={staticFile(scene.src)} style={{width: FW, height: FH, objectFit: 'cover', transform: `scale(${z})`}} />;
+    return <Img src={staticFile(scene.src)} style={{width: FW, height: FH, objectFit: 'cover', transformOrigin: '0 0', transform: cam}} />;
   }
   if (scene.type === 'glass') return <GlassScene t={t} coinAt={scene.coinAt} />;
   if (scene.type === 'pen') return <PenScene t={t} text={scene.text} />;
@@ -201,26 +222,83 @@ const SceneView: React.FC<{scene: Scene; t: number; local: number}> = ({scene, t
   return <CounterScene t={t} value={scene.value} suffix={scene.suffix} />;
 };
 
+// Cold open: the payoff line over the soda glass, with a TRUE STORY stamp.
+const HookCard: React.FC<{text: string; t: number}> = ({text, t}) => {
+  const {fps} = useVideoConfig();
+  const local = Math.round(t * fps);
+  return (
+    <>
+      <div style={{position: 'absolute', left: FX, top: FY, width: FW, height: FH, overflow: 'hidden', background: '#FFFDF7', outline: `6px solid ${INK}`}}>
+        <GlassScene t={t + 2} />
+      </div>
+      {t >= 0.5 ? <StampOverlay stamp={{at: 0.5, text: 'TRUE STORY', kind: 'record'}} local={Math.round((t - 0.5) * fps)} /> : null}
+      <div style={{position: 'absolute', left: 50, right: 50, top: FY + FH + 40, textAlign: 'center', fontFamily: HEAD, fontSize: 112, lineHeight: 1.02, textTransform: 'uppercase'}}>
+        {text.split(' ').map((w, i) => {
+          const k = ease(local, i * 3, i * 3 + 7);
+          return (
+            <span key={i} style={{display: 'inline-block', marginRight: 22, transform: `scale(${0.6 + 0.4 * k})`, opacity: k}}>
+              <Riso top={INK} under={i % 2 ? BLUE : PINK} off={5}>{w}</Riso>
+            </span>
+          );
+        })}
+      </div>
+    </>
+  );
+};
+
+const SFX_FILE = (name: string) => staticFile(`sfx/${name}.wav`);
+
+// Every sound cue in main-narration seconds: automatic ones from the story structure + episode-specific ones.
+const allSfx = (p: StoryProps): Sfx[] => {
+  const out: Sfx[] = [];
+  p.beats.forEach((b, i) => {
+    if (i > 0) out.push({at: b.at, name: 'whoosh', volume: 0.5});
+    if (b.date) out.push({at: b.at + 0.05, name: 'stamp', volume: 0.8});
+    (b.notes ?? []).forEach((n) => out.push({at: n.at, name: 'tape', volume: 0.6}));
+    if (b.stamp) out.push({at: b.stamp.at, name: b.stamp.kind === 'ban' ? 'slam' : 'stamp', volume: 0.9});
+  });
+  if (p.next) out.push({at: p.end + 0.2, name: 'whoosh', volume: 0.6});
+  return [...out, ...(p.sfx ?? [])];
+};
+
 export const FoodStory: React.FC<StoryProps> = (p) => {
   const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const t = f / fps;
+  const {fps, durationInFrames} = useVideoConfig();
+  const H = p.hook?.dur ?? 0;
+  const T = f / fps; // video time
+  const t = T - H; // main-narration time
+  const inHook = !!p.hook && t < 0;
   let bi = 0;
   p.beats.forEach((b, i) => { if (t >= b.at) bi = i; });
   const beat = p.beats[bi];
-  const bt = t - beat.at; // seconds into this beat
+  const bt = Math.max(0, t - beat.at); // seconds into this beat
   const local = Math.round(bt * fps);
   const reveal = ease(local, 0, 9); // "print-in" wipe from the top
   const jitter = local < 9 ? Math.sin(local * 2.3) * 3 : 0;
   const endCard = p.next ? ease(t, p.end + 0.2, p.end + 0.7) : 0;
-  // scene-relative time for scene-internal cues (coinAt, piecesAt, strikeAt are absolute seconds -> convert)
-  const sceneT = bt;
   const sc = beat.scene;
   const rel = (x?: number) => (x === undefined ? undefined : x - beat.at);
   const sceneAdj: Scene =
     sc.type === 'glass' ? {...sc, coinAt: rel(sc.coinAt)} :
     sc.type === 'grave' ? {...sc, piecesAt: rel(sc.piecesAt)} :
     sc.type === 'leaves' ? {...sc, strikeAt: rel(sc.strikeAt)} : sc;
+  const cam = sc.type === 'image' ? camera(beat.shots ?? [{at: beat.at, x: FW / 2, y: FH / 2, z: 1.06}], t, fps) : undefined;
+  // zoom punch on keywords: quick bump that decays
+  const punch = (p.punches ?? []).reduce((m, at) => (t >= at && t < at + 0.5 ? Math.max(m, 0.07 * Math.exp(-(t - at) * 9)) : m), 0);
+
+  const words = React.useMemo(() => (p.words ?? []).map((w) => ({...w, start: w.start + H, end: w.end + H})), [p.words, H]);
+  const sfx = React.useMemo(() => allSfx(p), [p]);
+  // music ducks under the narrator, fades in and out
+  const speaking = (fr: number) => {
+    const s = fr / fps;
+    if (p.hook && s < H) return true;
+    return words.some((w) => s >= w.start - 0.1 && s <= w.end + 0.15);
+  };
+  const musicVol = (fr: number) => {
+    const base = p.music?.volume ?? 0.2;
+    const fade = Math.min(ease(fr, 0, 15), 1 - ease(fr, durationInFrames - 45, durationInFrames - 1));
+    return (speaking(fr) ? base * 0.4 : base) * fade;
+  };
 
   return (
     <AbsoluteFill style={{background: PAPER}}>
@@ -231,30 +309,45 @@ export const FoodStory: React.FC<StoryProps> = (p) => {
       </div>
       <div style={{position: 'absolute', left: 60, right: 60, top: 125, height: 6, background: INK, opacity: 0.85}} />
 
-      {/* frame */}
-      <div style={{position: 'absolute', left: FX, top: FY, width: FW, height: FH, overflow: 'hidden', background: '#FFFDF7',
-        outline: `6px solid ${INK}`, transform: `translateX(${jitter}px)`, clipPath: `inset(0 0 ${(1 - reveal) * 100}% 0)`}}>
-        <SceneView scene={sceneAdj} t={sceneT} local={local} />
-      </div>
+      {inHook && p.hook ? <HookCard text={p.hook.text} t={T} /> : (
+        <>
+          {/* frame */}
+          <div style={{position: 'absolute', left: FX, top: FY, width: FW, height: FH, overflow: 'hidden', background: '#FFFDF7',
+            outline: `6px solid ${INK}`, transform: `translateX(${jitter}px) scale(${1 + punch})`, clipPath: `inset(0 0 ${(1 - reveal) * 100}% 0)`}}>
+            <SceneView scene={sceneAdj} t={bt} local={local} cam={cam} />
+          </div>
 
-      {beat.date ? <DateStamp key={`d${bi}`} text={beat.date} local={local} /> : null}
-      {(beat.notes ?? []).map((n, i) => (t >= n.at ? <Sticky key={`${bi}n${i}`} text={n.text} slot={n.slot ?? i} local={Math.round((t - n.at) * fps)} /> : null))}
-      {beat.stamp && t >= beat.stamp.at ? <StampOverlay stamp={beat.stamp} local={Math.round((t - beat.stamp.at) * fps)} /> : null}
-      <Headline key={`h${bi}`} text={beat.headline} local={local} />
-
-      {p.words ? <ReceiptCaptions words={p.words} top={1290} size={56} width={900} /> : null}
+          {beat.date ? <DateStamp key={`d${bi}`} text={beat.date} local={local} /> : null}
+          {(beat.notes ?? []).map((n, i) => (t >= n.at ? <Sticky key={`${bi}n${i}`} text={n.text} slot={n.slot ?? i} local={Math.round((t - n.at) * fps)} /> : null))}
+          {beat.stamp && t >= beat.stamp.at ? <StampOverlay stamp={beat.stamp} local={Math.round((t - beat.stamp.at) * fps)} /> : null}
+          <Headline key={`h${bi}`} text={beat.headline} local={local} />
+          {words.length ? <ReceiptCaptions words={words} top={1290} size={56} width={900} /> : null}
+        </>
+      )}
 
       {/* end card: next story teaser */}
       {p.next ? (
         <AbsoluteFill style={{background: PAPER, opacity: endCard, justifyContent: 'center', alignItems: 'center', padding: 80, textAlign: 'center'}}>
           <div style={{fontFamily: MONO, fontWeight: 700, fontSize: 44, color: PINK, letterSpacing: 4}}>NEXT STORY</div>
-          <div style={{fontFamily: HEAD, fontSize: 120, lineHeight: 1.05, marginTop: 30, textTransform: 'uppercase'}}><Riso>{p.next}</Riso></div>
+          <div style={{fontFamily: HEAD, fontSize: 120, lineHeight: 1.05, marginTop: 30, textTransform: 'uppercase'}}>
+            {p.next.split(' ').map((w, i) => <Riso key={i} style={{marginRight: 24}}>{w}</Riso>)}
+          </div>
           {p.sources ? <div style={{position: 'absolute', bottom: 120, left: 80, right: 80, fontFamily: MONO, fontSize: 24, color: INK, opacity: 0.7}}>SOURCES: {p.sources.join(' · ')}</div> : null}
         </AbsoluteFill>
       ) : null}
 
       <Paper />
-      {p.audio ? <Audio src={staticFile(p.audio)} /> : null}
+
+      {/* audio: hook, narration, music bed, sound effects */}
+      {p.hook ? <Audio src={staticFile(p.hook.audio)} /> : null}
+      {p.audio ? <Sequence from={Math.round(H * fps)}><Audio src={staticFile(p.audio)} /></Sequence> : null}
+      {p.music ? <Audio src={staticFile(p.music.src)} volume={musicVol} /> : null}
+      {p.hook ? <Sequence from={Math.round(0.5 * fps)} durationInFrames={60}><Audio src={SFX_FILE('stamp')} volume={0.9} /></Sequence> : null}
+      {sfx.map((s, i) => (
+        <Sequence key={i} from={Math.round((s.at + H) * fps)} durationInFrames={Math.round(3 * fps)}>
+          <Audio src={SFX_FILE(s.name)} volume={s.volume ?? 0.7} />
+        </Sequence>
+      ))}
     </AbsoluteFill>
   );
 };

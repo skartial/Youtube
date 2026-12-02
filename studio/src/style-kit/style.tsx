@@ -19,8 +19,8 @@ export const INKS = ['#FF4FA3', '#1F6FD1', '#00A95C', '#FF7A2F', '#7A5BC7', '#E8
 export const Riso: React.FC<{children: React.ReactNode; top?: string; under?: string; off?: number; style?: React.CSSProperties}> = ({
   children, top = INK, under = PINK, off = 4, style,
 }) => (
-  <span style={{position: 'relative', display: 'inline-block', ...style}}>
-    <span style={{color: under, position: 'absolute', left: off, top: off * 0.6, whiteSpace: 'inherit'}} aria-hidden>{children}</span>
+  <span style={{position: 'relative', display: 'inline-block', whiteSpace: 'nowrap', ...style}}>
+    <span style={{color: under, position: 'absolute', left: off, top: off * 0.6, whiteSpace: 'nowrap'}} aria-hidden>{children}</span>
     <span style={{color: top, position: 'relative', mixBlendMode: 'multiply'}}>{children}</span>
   </span>
 );
